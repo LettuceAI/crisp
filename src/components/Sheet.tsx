@@ -150,6 +150,14 @@ export function Sheet({
   const compact = useCompactLayout();
   const reduced = useReducedMotion();
   const [detent, setDetent] = useState(defaultDetent);
+  /* The height eases only while the sheet moves between detents. A detent is a share of
+     the viewport, and when the viewport itself changes (a keyboard opening on Android)
+     an eased height would trail it, filling the screen for a moment before it settles. */
+  const [detentMoving, setDetentMoving] = useState(false);
+  const moveDetent = (step: number) => {
+    setDetentMoving(true);
+    setDetent((i) => Math.min(Math.max(i + step, 0), (steps?.length ?? 1) - 1));
+  };
   const portalTarget = usePortalTarget();
   /* Inside a device frame, heights resolve against the frame — `dvh` would measure the
      monitor the lab is open on, not the phone being simulated. */
@@ -321,13 +329,13 @@ export function Sheet({
     const farDown = offset > Math.min(h * 0.25, 160);
 
     if (steps && (flungUp || d.dy < -40) && detent < steps.length - 1) {
-      setDetent((i) => Math.min(i + 1, steps.length - 1));
+      moveDetent(1);
       run(0, m.sheetSettle, velocity);
       return;
     }
     if ((flungDown || farDown) && velocity > -200) {
       if (steps && detent > 0) {
-        setDetent((i) => Math.max(i - 1, 0));
+        moveDetent(-1);
         run(0, m.sheetSettle, velocity);
       } else if (dismissible) {
         dismiss(velocity);
@@ -436,7 +444,10 @@ export function Sheet({
             /* A skirt of the sheet's own colour below its bottom edge — insurance, so
                no frame of any animation can ever open a gap under it. */
             boxShadow: "var(--shadow-sheet), 0 120px 0 0 var(--color-surface-2)",
-            transition: steps ? "height 0.4s cubic-bezier(0.32, 0.72, 0, 1)" : undefined,
+            transition: steps && detentMoving ? "height 0.4s cubic-bezier(0.32, 0.72, 0, 1)" : undefined,
+          }}
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === "height") setDetentMoving(false);
           }}
           className={cn(
             shared,

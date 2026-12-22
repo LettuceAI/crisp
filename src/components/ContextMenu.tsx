@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "../lib/cn";
 import { motion as m } from "../lib/motion";
 import { useDismissLayer } from "../lib/layers";
+import { guardRelease } from "../lib/releaseGuard";
 
 export interface ContextMenuProps {
   /** The menu body — reuse MenuItem / MenuSeparator / MenuLabel. */
@@ -27,11 +28,17 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
   const panelRef = useRef<HTMLDivElement>(null);
   const timer = useRef<number | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  const fingerDown = useRef(false);
 
   const clear = useCallback(() => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
   }, []);
+
+  const release = useCallback(() => {
+    fingerDown.current = false;
+    clear();
+  }, [clear]);
 
   useEffect(() => {
     if (!point) return;
@@ -57,6 +64,7 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
   useDismissLayer(point !== null, () => close());
 
   const open = (x: number, y: number) => {
+    if (fingerDown.current) guardRelease();
     const width = 224;
     const height = 260;
     setPoint({
@@ -79,10 +87,12 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
         className={cn("contents", className)}
         onContextMenu={(event) => {
           event.preventDefault();
+          clear();
           open(event.clientX, event.clientY);
         }}
         onPointerDown={(event) => {
-          if (event.pointerType !== "touch") return;
+          fingerDown.current = event.pointerType === "touch";
+          if (!fingerDown.current) return;
           origin.current = { x: event.clientX, y: event.clientY };
           clear();
           timer.current = window.setTimeout(() => open(event.clientX, event.clientY), longPressDelay);
@@ -92,8 +102,8 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
           const moved = Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y);
           if (moved > 10) clear();
         }}
-        onPointerUp={clear}
-        onPointerCancel={clear}
+        onPointerUp={release}
+        onPointerCancel={release}
       >
         {children}
       </div>

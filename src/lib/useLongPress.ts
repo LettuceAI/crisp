@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
+import { guardRelease } from "./releaseGuard";
 
 /**
  * Long-press (and right-click) on a button, without swallowing the normal click.
@@ -9,11 +10,17 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  const fingerDown = useRef(false);
 
   const clear = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
   }, []);
+
+  const release = useCallback(() => {
+    fingerDown.current = false;
+    clear();
+  }, [clear]);
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLElement>) => {
@@ -21,8 +28,10 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
       clear();
       fired.current = false;
       origin.current = { x: event.clientX, y: event.clientY };
+      fingerDown.current = event.pointerType !== "mouse";
       timer.current = window.setTimeout(() => {
         fired.current = true;
+        if (fingerDown.current) guardRelease();
         onLongPress();
       }, delay);
     },
@@ -46,6 +55,7 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
       event.preventDefault();
       clear();
       fired.current = true;
+      if (fingerDown.current) guardRelease();
       onLongPress();
     },
     [clear, enabled, onLongPress],
@@ -66,7 +76,7 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
   );
 
   return {
-    handlers: { onPointerDown, onPointerMove, onPointerUp: clear, onPointerLeave: clear, onPointerCancel: clear, onContextMenu },
+    handlers: { onPointerDown, onPointerMove, onPointerUp: release, onPointerLeave: release, onPointerCancel: release, onContextMenu },
     guardClick,
   };
 }

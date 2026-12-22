@@ -317,7 +317,7 @@ export function RecordingWave({ elapsedMs, analyser, level, frozen = false }: { 
       for (let i = Math.max(0, samples.length - maxBars); i < samples.length; i++) {
         const age = samples.length - 1 - i;
         const x = size.w - BAR - age * STEP;
-        if (x + BAR < 0) break;
+        if (x + BAR < 0) continue;
         const h = Math.max(3, samples[i] * (height - 2));
         ctx.globalAlpha = 0.95 - (age / Math.max(1, maxBars - 1)) * 0.35;
         ctx.fillStyle = color;

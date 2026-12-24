@@ -5,7 +5,7 @@ import { cn } from "../lib/cn";
 import { motion as m } from "../lib/motion";
 
 export interface ListGroupProps extends HTMLAttributes<HTMLDivElement> {
-  /** Small tracked heading above the group — the app's section-label style, kept to this one role. */
+  /** Sentence-case heading above the group, in the same style as a form label. */
   label?: ReactNode;
 }
 
@@ -13,7 +13,7 @@ export function ListGroup({ label, className, children, ...rest }: ListGroupProp
   return (
     <section className={cn("space-y-2", className)} {...rest}>
       {label && (
-        <h3 className="px-1 text-2xs font-medium uppercase tracking-[0.18em] text-fg-3">{label}</h3>
+        <h3 className="px-1 text-sm font-medium text-fg-2">{label}</h3>
       )}
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface-1">{children}</div>
     </section>

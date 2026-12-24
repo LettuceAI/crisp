@@ -2,6 +2,22 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "../lib/cn";
 
+/** The tick of a choice: a circle for one-of-many, a box for any-of-many, outlined until picked. */
+export function ChoiceMark({ selected, indicator }: { selected: boolean; indicator: "radio" | "checkbox" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex h-5 w-5 shrink-0 items-center justify-center border transition-colors motion-instant",
+        indicator === "radio" ? "rounded-full" : "rounded-md",
+        selected ? "border-accent bg-accent text-on-accent" : "border-line-3",
+      )}
+    >
+      {selected && <Check size={12} strokeWidth={3} />}
+    </span>
+  );
+}
+
 export interface ChoiceCardProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "title"> {
   selected: boolean;
   title: ReactNode;
@@ -28,18 +44,7 @@ export const ChoiceCard = forwardRef<HTMLButtonElement, ChoiceCardProps>(functio
   ref,
 ) {
   const mark =
-    indicator === "none" ? null : (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center border transition-colors motion-instant",
-          indicator === "radio" ? "rounded-full" : "rounded-md",
-          selected ? "border-accent bg-accent text-on-accent" : "border-line-3",
-        )}
-      >
-        {selected && <Check size={12} strokeWidth={3} />}
-      </span>
-    );
+    indicator === "none" ? null : <ChoiceMark selected={selected} indicator={indicator} />;
   return (
     <button
       ref={ref}

@@ -1,9 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
-import { Brain, ChevronDown, Clapperboard, Info, Pin } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, type PanInfo } from "framer-motion";
+import { Brain, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Info, Pin } from "lucide-react";
 import { cn } from "../lib/cn";
+import { icon } from "../lib/icon";
 import { motion as m } from "../lib/motion";
 import { Avatar } from "./Avatar";
+import { IconButton } from "./IconButton";
 import { useOnSurface } from "./Surface";
 import { Sheet } from "./Sheet";
 import { useLongPress } from "../lib/useLongPress";
@@ -89,6 +91,16 @@ export interface MessageProps {
   appearance?: MessageAppearance;
   /** A quiet line of facts about the reply — model, token counts, speed. */
   details?: ReactNode;
+  /** `false` when the message is already known to the reader: history, or a reply that just finished streaming. */
+  animateIn?: boolean;
+  /** Turns true when a streamed reply ends: the bubble dips once, so the reader sees that it is done. */
+  finished?: boolean;
+  /** Small controls beside the bubble, shown on hover and on keyboard focus. Absent on touch. */
+  actions?: ReactNode;
+  /** Keep the controls visible without hover. */
+  actionsShown?: boolean;
+  /** Previous and next arrows among the controls when there are several versions. */
+  versionButtons?: boolean;
   className?: string;
 }
 
@@ -137,7 +149,7 @@ const DEFAULTS: Required<Omit<MessageAppearance, "userColor" | "assistantColor" 
 
 export function Message({
   role, children, author, timestamp, state = "idle", reasoning, attachments,
-  variants, group = "only", pinned, held, menu, menuTitle, onMenu, appearance, details, className,
+  variants, group = "only", pinned, held, menu, menuTitle, onMenu, appearance, details, animateIn = true, finished = false, actions, actionsShown = false, versionButtons = true, className,
 }: MessageProps) {
   const { strings: t } = useCrispStrings();
   const a = { ...DEFAULTS, ...appearance };
@@ -156,24 +168,72 @@ export function Message({
   const longPress = useLongPress(openMenu, { enabled: Boolean(openMenu) });
 
   /* Regenerations are moved through by throwing the bubble sideways — left for the next
-     one, right for the previous — with the count in its corner. Arrows beside the byline
-     were a second, desktop-only control for something the card itself already does. */
+     one, right for the previous — with the count in its corner. With a mouse, arrows
+     among the actions do the same. */
   const swipeable = Boolean(variants && variants.total > 1);
   /* How far the card can travel. Inside this range it tracks the pointer exactly; past
      it the rubber band takes over and it goes almost nowhere. At either end of the run
      the travel is short, so a swipe with nothing behind it says so before you let go. */
   const swipeReach = 176;
   const swipeEdge = 56;
+  const x = useMotionValue(0);
+  const opacity = useMotionValue(animateIn && state !== "typing" ? 0 : 1);
+  const reduced = useReducedMotion();
+  const leaving = useRef(0);
+  const fallback = useRef(0);
+  const settle = () => {
+    leaving.current = 0;
+    window.clearTimeout(fallback.current);
+    animate(x, 0, m.sheetSettle);
+    animate(opacity, 1, m.quick);
+  };
+  /* The bubble leaves the way it was thrown and the next version follows from the other
+     side, so the swipe and its result are one movement. */
+  const turn = (step: -1 | 1) => {
+    if (!variants || leaving.current) return;
+    const change = step === 1 ? variants.onNext : variants.onPrev;
+    if (reduced) return change();
+    leaving.current = step;
+    animate(x, x.get() - step * 72, m.instant);
+    void animate(opacity, 0, m.instant).finished.then(() => {
+      change();
+      fallback.current = window.setTimeout(settle, 900);
+    });
+  };
+  const shownIndex = variants?.index;
+  useLayoutEffect(() => {
+    if (!leaving.current) return;
+    x.jump(leaving.current * 72);
+    settle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownIndex]);
+  useEffect(() => () => window.clearTimeout(fallback.current), []);
+  useEffect(() => {
+    if (finished) animate(opacity, [1, 0.3, 1], m.dip);
+  }, [finished, opacity]);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [lifted, setLifted] = useState(false);
+  /* Beside the bubble when the column has room there, otherwise above its outer corner. */
+  const placeActions = () => {
+    const bar = actionsRef.current;
+    const box = bar?.parentElement?.getBoundingClientRect();
+    const line = rowRef.current?.getBoundingClientRect();
+    if (bar && box && line) setLifted(bar.offsetWidth + 8 > (mine ? box.left - line.left : line.right - box.right));
+  };
+  const actionsKey = actionsShown ? actions : null;
+  useLayoutEffect(() => {
+    if (actionsShown) placeActions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionsShown, actionsKey]);
   const onVariantDragEnd = (_: unknown, info: PanInfo) => {
     if (!variants) return;
     const far = Math.abs(info.offset.x) > 40;
     const fast = Math.abs(info.velocity.x) > 320;
-    if (!far && !fast) return;
-    if (info.offset.x < 0) {
-      if (variants.index < variants.total - 1) variants.onNext();
-    } else if (variants.index > 0) {
-      variants.onPrev();
-    }
+    const step = info.offset.x < 0 ? 1 : -1;
+    const target = variants.index + step;
+    if ((far || fast) && target >= 0 && target < variants.total) turn(step);
+    else animate(x, 0, m.rebound);
   };
 
   /* Scene and system are narrated rather than spoken, but they are still messages:
@@ -233,7 +293,7 @@ export function Message({
 
   const bubble = (
     <motion.div
-      initial={state === "typing" ? false : { opacity: 0, y: 4 }}
+      initial={!animateIn || state === "typing" ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={m.quick}
       {...(swipeable
@@ -248,9 +308,7 @@ export function Message({
               right: variants!.index <= 0 ? swipeEdge : swipeReach,
             },
             dragElastic: 0.08,
-            dragSnapToOrigin: true,
             dragMomentum: false,
-            dragTransition: m.rebound,
             whileDrag: { cursor: "grabbing" },
             onDragEnd: onVariantDragEnd,
           }
@@ -304,7 +362,7 @@ export function Message({
         quote && "[&_[data-quote]]:[color:var(--message-quote)]",
         code && "[&_code]:[color:var(--message-code)]",
       )}
-      style={bubbleStyle}
+      style={{ ...bubbleStyle, x, opacity }}
     >
       {a.headerPlacement === "inside" && header && <div className="mb-1.5">{header}</div>}
       {a.detailsPlacement === "belowHeader" && detailsLine && <div className="mb-1.5">{detailsLine}</div>}
@@ -324,11 +382,36 @@ export function Message({
           {variants!.index + 1}/{variants!.total}
         </span>
       )}
+      {(actions || (swipeable && versionButtons)) && (
+        <div
+          ref={actionsRef}
+          onPointerDown={(event) => event.stopPropagation()}
+          className={cn(
+            "absolute z-10 flex w-max items-center gap-0.5 opacity-0 empty:hidden transition-opacity motion-instant [@media(hover:none)]:hidden",
+            "group-hover/message:opacity-100 focus-within:opacity-100",
+            (isHeld || actionsShown) && "opacity-100",
+            lifted
+              ? cn("bottom-full -mb-2 rounded-lg border border-line bg-surface-2 p-0.5 shadow-raised", mine ? "left-0" : "right-0")
+              : cn("bottom-0", mine ? "right-full mr-1.5" : "left-full ml-1.5"),
+          )}
+        >
+          {swipeable && versionButtons && (
+            <>
+              <IconButton size="sm" label={t.messagePreviousVersion} disabled={variants!.index === 0} onClick={() => turn(-1)}><ChevronLeft size={icon.sm} /></IconButton>
+              <IconButton size="sm" label={t.messageNextVersion} disabled={variants!.index === variants!.total - 1} onClick={() => turn(1)}><ChevronRight size={icon.sm} /></IconButton>
+            </>
+          )}
+          {actions}
+        </div>
+      )}
     </motion.div>
   );
 
   const row = (
     <div
+      ref={rowRef}
+      onPointerEnter={placeActions}
+      onFocusCapture={placeActions}
       /* The gesture sits on the row itself. A wrapper around it — even `display:contents`
          — makes every message the first child of its own wrapper, and `first:mt-0` then
          strips the leading margin from all of them. */

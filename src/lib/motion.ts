@@ -54,7 +54,10 @@ export const sidebar: Transition = { type: "spring", visualDuration: 0.3, bounce
 /** A dragged card letting go and returning to rest. Stiff, so it snaps rather than drifts. */
 export const rebound: Transition = { type: "spring", stiffness: 900, damping: 55, restDelta: 0.5 };
 
+/** One dim and return in place: a streamed reply saying it is complete. */
+export const dip: Transition = { duration: 0.42, times: [0, 0.35, 1], ease: "easeInOut" };
+
 /** A looping ambient cycle — the typing indicator. Not a transition; it never resolves. */
 export const pulse: Transition = { duration: 1.2, repeat: Infinity, ease: "easeInOut" };
 
-export const motion = { instant, quick, slow, snap, settle, surface, sheetIn, sheetOut, sheetSettle, sidebar, rebound, collapse, pulse, easeOut } as const;
+export const motion = { instant, quick, slow, snap, settle, surface, sheetIn, sheetOut, sheetSettle, sidebar, rebound, collapse, dip, pulse, easeOut } as const;

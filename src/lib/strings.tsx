@@ -131,6 +131,8 @@ export interface CrispStrings {
   messageMenuTitle: string;
   messageReasoning: string;
   messageTyping: string;
+  messagePreviousVersion: string;
+  messageNextVersion: string;
   modelSelectPlaceholder: string;
   modelSelectTitle: string;
   modelSelectDefault: string;
@@ -346,6 +348,8 @@ export const englishStrings: CrispStrings = {
   messageMenuTitle: "Message",
   messageReasoning: "Thought process",
   messageTyping: "Typing",
+  messagePreviousVersion: "Previous version",
+  messageNextVersion: "Next version",
   modelSelectPlaceholder: "Choose a model",
   modelSelectTitle: "Model",
   modelSelectDefault: "Default",

@@ -103,11 +103,10 @@ export function SelectMenu<T extends string>(props: SelectMenuProps<T>) {
     [multiple, props],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const first = enabled.findIndex((o) => selectedValues.includes(o.value));
-    setActive(first < 0 ? 0 : first);
-  }, [open, enabled, selectedValues]);
+  const changeOpen = (next: boolean) => {
+    if (next) setActive(Math.max(0, enabled.findIndex((option) => selectedValues.includes(option.value))));
+    setOpen(next);
+  };
 
   useEffect(() => {
     if (open) listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
@@ -122,7 +121,7 @@ export function SelectMenu<T extends string>(props: SelectMenuProps<T>) {
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!open && (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
-      setOpen(true);
+      changeOpen(true);
       return;
     }
     if (!open) return;
@@ -165,7 +164,7 @@ export function SelectMenu<T extends string>(props: SelectMenuProps<T>) {
   let index = -1;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger>
         <button
           type="button"

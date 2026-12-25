@@ -155,11 +155,11 @@ export interface MenuItemProps {
 }
 
 export function MenuItem({ icon, shortcut, danger, disabled, selected, onSelect, children }: MenuItemProps) {
-  const { setOpen } = useMenu();
+  const menu = useContext(MenuContext);
   const activate = () => {
     if (disabled) return;
     onSelect?.();
-    setOpen(false);
+    menu?.setOpen(false);
   };
   return (
     <button

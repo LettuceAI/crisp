@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "../lib/cn";
@@ -51,11 +51,14 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", close, true);
+    const onScroll = (event: Event) => {
+      if (!panelRef.current?.contains(event.target as Node)) close();
+    };
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [point]);
@@ -65,12 +68,7 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
 
   const open = (x: number, y: number) => {
     if (fingerDown.current) guardRelease();
-    const width = 224;
-    const height = 260;
-    setPoint({
-      x: Math.min(x, window.innerWidth - width - 8),
-      y: Math.min(y, window.innerHeight - height - 8),
-    });
+    setPoint({ x, y });
     onOpenChange?.(true);
   };
 
@@ -78,6 +76,13 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
     setPoint(null);
     onOpenChange?.(false);
   };
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!point || !panel) return;
+    panel.style.left = `${Math.max(8, Math.min(point.x, window.innerWidth - panel.offsetWidth - 8))}px`;
+    panel.style.top = `${Math.max(8, Math.min(point.y, window.innerHeight - panel.offsetHeight - 8))}px`;
+  }, [point]);
 
   if (disabled) return <>{children}</>;
 
@@ -119,7 +124,7 @@ export function ContextMenu({ menu, longPressDelay = 450, onOpenChange, disabled
               transition={m.instant}
               style={{ top: point.y, left: point.x }}
               onClick={close}
-              className="fixed z-[80] min-w-48 origin-top-left rounded-xl border border-line bg-surface-2 p-1 shadow-raised"
+              className="scrollbar-thin fixed z-[80] max-h-[calc(100dvh-1rem)] min-w-56 overflow-y-auto origin-top-left rounded-xl border border-line bg-surface-2 p-1 shadow-raised"
             >
               {menu}
             </motion.div>

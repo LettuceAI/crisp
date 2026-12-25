@@ -38,6 +38,8 @@ const RADIUS: Record<ThemeRadius, { sm: string; md: string; lg: string; xl: stri
 
 /** Text tier strengths, as a percentage of `fg` mixed toward transparent. */
 const TIERS = { fg2: 72, fg3: 50, fg4: 34 };
+/** Dark ink on a light page loses contrast faster than light on dark, so the quiet tiers start higher. */
+const LIGHT_TIERS = { fg2: 74, fg3: 61, fg4: 46 };
 const FILLS = { fill: 5, fill2: 8, fill3: 12 };
 const LINES = { line: 10, line2: 16, line3: 26 };
 
@@ -49,6 +51,7 @@ const LINES = { line: 10, line2: 16, line3: 26 };
 export function themeToVars(theme: Theme): Record<string, string> {
   const { surface, fg, accent, danger, warning, info, secondary, nav } = theme.colors;
   const light = isLight(surface);
+  const tiers = light ? LIGHT_TIERS : TIERS;
 
   /* Elevation is two visible steps away from the page, both toward the light: lighter on
      a dark theme, white on a light one. The old single step sat 4.5% off the page, which
@@ -69,9 +72,9 @@ export function themeToVars(theme: Theme): Record<string, string> {
     "--color-surface-el": raised,
     "--color-nav": nav ?? raised,
     "--color-fg": fg,
-    "--color-fg-2": mix(fg, TIERS.fg2),
-    "--color-fg-3": mix(fg, TIERS.fg3),
-    "--color-fg-4": mix(fg, TIERS.fg4),
+    "--color-fg-2": mix(fg, tiers.fg2),
+    "--color-fg-3": mix(fg, tiers.fg3),
+    "--color-fg-4": mix(fg, tiers.fg4),
     "--color-fill": mix(fg, FILLS.fill),
     "--color-fill-2": mix(fg, FILLS.fill2),
     "--color-fill-3": mix(fg, FILLS.fill3),

@@ -2,11 +2,16 @@ import { useCallback, useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { guardRelease } from "./releaseGuard";
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 /**
  * Long-press (and right-click) on a button, without swallowing the normal click.
- * Returns handlers to spread on the element.
+ * Returns handlers to spread on the element. The callback gets the pointer position when a mouse asked, and nothing from touch.
  */
-export function useLongPress(onLongPress: (() => void) | undefined, { delay = 450, enabled = true } = {}) {
+export function useLongPress(onLongPress: ((point?: Point) => void) | undefined, { delay = 450, enabled = true } = {}) {
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
   const origin = useRef<{ x: number; y: number } | null>(null);
@@ -32,7 +37,7 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
       timer.current = window.setTimeout(() => {
         fired.current = true;
         if (fingerDown.current) guardRelease();
-        onLongPress();
+        onLongPress(fingerDown.current ? undefined : origin.current ?? undefined);
       }, delay);
     },
     [clear, delay, enabled, onLongPress],
@@ -56,7 +61,7 @@ export function useLongPress(onLongPress: (() => void) | undefined, { delay = 45
       clear();
       fired.current = true;
       if (fingerDown.current) guardRelease();
-      onLongPress();
+      onLongPress(fingerDown.current ? undefined : { x: event.clientX, y: event.clientY });
     },
     [clear, enabled, onLongPress],
   );

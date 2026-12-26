@@ -3,6 +3,7 @@ import { motion, type HTMLMotionProps } from "framer-motion";
 import { cn } from "../lib/cn";
 import { motion as m } from "../lib/motion";
 import { tintFromName } from "../lib/tint";
+import { initials } from "./Avatar";
 import { Skeleton } from "./Skeleton";
 
 export type MediaCardTone = "accent" | "info" | "warning" | "secondary" | "neutral";
@@ -68,7 +69,7 @@ export const MediaCard = forwardRef<HTMLButtonElement, MediaCardProps>(function 
         />
       ) : (
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-4xl font-bold text-fg/25">
-          {title.slice(0, 2).toUpperCase()}
+          {initials(title)}
         </span>
       )}
 

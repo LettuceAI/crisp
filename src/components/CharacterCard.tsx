@@ -5,6 +5,7 @@ import { cn } from "../lib/cn";
 import { motion as m } from "../lib/motion";
 import { tintFromName } from "../lib/tint";
 import { BANNER_ASPECT_RATIO } from "../lib/avatarCrop";
+import { initials as initialsOf } from "./Avatar";
 import { Surface } from "./Surface";
 import { Skeleton } from "./Skeleton";
 
@@ -93,7 +94,7 @@ export const CharacterCard = forwardRef<HTMLButtonElement, CharacterCardProps>(f
             <img src={source!} alt="" loading="lazy" decoding="async" onError={() => setBroken(source ?? null)} className="h-full w-full object-cover" />
           ) : (
             <span className="flex h-full w-full items-center justify-center bg-fill-2 text-lg font-semibold text-fg-2">
-              {initials ?? name.slice(0, 2).toUpperCase()}
+              {initials ?? initialsOf(name)}
             </span>
           )}
         </span>

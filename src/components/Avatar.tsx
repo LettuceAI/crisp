@@ -20,7 +20,8 @@ const sizeClass = {
   xl: "h-24 w-24 text-2xl",
 };
 
-function initials(name: string) {
+/** The letters that stand in for a missing picture, the same wherever a name is drawn. */
+export function initials(name: string) {
   return name
     .trim()
     .split(/\s+/)

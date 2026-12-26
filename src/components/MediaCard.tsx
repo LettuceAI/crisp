@@ -68,7 +68,7 @@ export const MediaCard = forwardRef<HTMLButtonElement, MediaCardProps>(function 
           className="absolute inset-0 h-full w-full object-cover transition-transform motion-slow ease-out group-hover:scale-[1.04]"
         />
       ) : (
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-4xl font-bold text-fg/25">
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white/25">
           {initials(title)}
         </span>
       )}

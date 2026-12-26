@@ -41,7 +41,7 @@ export function isLight(hex: string): boolean {
 
 /** Black or white, whichever is readable on the given background. */
 export function readableOn(background: string): string {
-  return contrastRatio(background, "#ffffff") >= contrastRatio(background, "#000000") ? "#ffffff" : "#0a0a0a";
+  return contrastRatio(background, "#ffffff") >= contrastRatio(background, "#0a0a0a") ? "#ffffff" : "#0a0a0a";
 }
 
 /** Blend two hex colours in sRGB. Used where a literal value is needed, not a var. */

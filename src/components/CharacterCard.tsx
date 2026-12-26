@@ -39,12 +39,13 @@ export interface CharacterCardProps extends Omit<HTMLMotionProps<"button">, "tit
  * narrow pane on a wide monitor still gets the phone-sized card.
  */
 export const CharacterCard = forwardRef<HTMLButtonElement, CharacterCardProps>(function CharacterCard(
-  { name, description, avatar, banner, gradient, fg, fgMuted, variant = "row", trailing, selected, initials, className, type = "button", ...rest },
+  { name, description, avatar, banner, gradient, fg: gradientFg, fgMuted, variant = "row", trailing, selected, initials, className, type = "button", ...rest },
   ref,
 ) {
   const source = variant === "banner" ? banner ?? avatar : avatar;
   const [broken, setBroken] = useState<string | null>(null);
   const tint = gradient ?? tintFromName(name).background;
+  const fg = gradientFg ?? (gradient ? null : "#ffffff");
   const showAvatar = Boolean(source) && broken !== source;
 
   const shell = cn(

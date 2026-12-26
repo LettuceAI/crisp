@@ -36,6 +36,8 @@ describe("color utilities", () => {
   it("selects readable text foreground based on contrast", () => {
     expect(readableOn("#000000")).toBe("#ffffff");
     expect(readableOn("#ffffff")).toBe("#0a0a0a");
+    expect(readableOn("#19874d")).toBe("#ffffff");
+    expect(readableOn("#65c789")).toBe("#0a0a0a");
   });
 
   it("mixes hex colors with a ratio", () => {

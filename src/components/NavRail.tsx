@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PanelLeftClose, Plus } from "lucide-react";
 import { cn } from "../lib/cn";
@@ -72,6 +72,37 @@ export function NavLabel({ children, className }: { children: ReactNode; classNa
 export function NavRail<T extends string>(props: NavRailProps<T>) {
   if (props.floating) return <FloatingRail {...props} />;
   return <DockedNav {...props} />;
+}
+
+/** Fades whichever end has more rows behind it, so a cut-off list does not read as a finished one. */
+function SectionScroller({ children }: { children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  useEffect(() => {
+    const node = scroller.current;
+    const content = node?.firstElementChild;
+    if (!node || !content) return;
+    const measure = () => {
+      const top = node.scrollTop > 4;
+      const bottom = node.scrollTop < node.scrollHeight - node.clientHeight - 4;
+      setEdges((last) => (last.top === top && last.bottom === bottom ? last : { top, bottom }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    observer.observe(content);
+    node.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("scroll", measure);
+    };
+  }, []);
+  const mask = edges.top || edges.bottom ? `linear-gradient(to bottom, ${edges.top ? "transparent, black 32px" : "black"}, ${edges.bottom ? "black calc(100% - 32px), transparent" : "black"})` : undefined;
+  return (
+    <div ref={scroller} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined} className="scrollbar-thin -mx-2.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5">
+      <div>{children}</div>
+    </div>
+  );
 }
 
 function DockedNav<T extends string>({
@@ -159,7 +190,7 @@ function DockedNav<T extends string>({
             >
               {/* Nothing above it to divide from when the section is all there is. */}
               {(onCreate || items.length > 0) && divider}
-              <div className="scrollbar-thin -mx-2.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5">{section}</div>
+              <SectionScroller>{section}</SectionScroller>
             </motion.div>
           )}
         </AnimatePresence>

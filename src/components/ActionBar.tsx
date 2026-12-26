@@ -39,7 +39,7 @@ export function ActionBar({ primary, secondary, onBack, backLabel, leading, pinn
       className={cn(
         "flex items-center gap-2",
         pin
-          ? "sticky bottom-0 z-20 border-t border-line bg-surface/90 px-4 pt-3 pb-[calc(var(--safe-bottom,0px)+0.75rem)] backdrop-blur-md"
+          ? "flex-wrap justify-end sticky bottom-0 z-20 border-t border-line bg-surface/90 px-4 pt-3 pb-[calc(var(--safe-bottom,0px)+0.75rem)] backdrop-blur-md"
           : "pt-8",
         className,
       )}
@@ -47,8 +47,7 @@ export function ActionBar({ primary, secondary, onBack, backLabel, leading, pinn
       {onBack && !pin && (
         <Button variant="ghost" leading={<ArrowLeft size={icon.md} />} onClick={onBack}>{backLabel ?? t.actionBarBack}</Button>
       )}
-      {leading}
-      <span className="flex-1" />
+      {pin ? leading && <span className="mr-auto min-w-0">{leading}</span> : <>{leading}<span className="flex-1" /></>}
       {secondary}
       {primary}
     </div>

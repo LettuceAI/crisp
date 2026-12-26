@@ -93,7 +93,7 @@ export function AppBar({
             </IconButton>
           </div>
         ) : (
-          <div className={cn("flex items-center gap-2 transition-[padding] motion-quick", condensed ? "py-2" : "py-3 @xl:py-4")}>
+          <div className={cn("flex min-h-10 box-content items-center gap-2 transition-[padding] motion-quick", condensed ? "py-2" : "py-3 @xl:py-4")}>
             {onBack && (
               <IconButton label={backLabel ?? t.appBarBack} shape="round" onClick={onBack} className="-ml-1 shrink-0">
                 <ArrowLeft size={18} />

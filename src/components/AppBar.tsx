@@ -5,6 +5,10 @@ import { IconButton } from "./IconButton";
 import { Input } from "./Input";
 import { useCrispStrings } from "../lib/strings";
 
+/** The gap must stay wider than the height the bar loses when it condenses. */
+const CONDENSE_AT = 28;
+const EXPAND_AT = 4;
+
 export interface AppBarProps {
   title: ReactNode;
   /** Small text after the title — a count, a status. */
@@ -45,7 +49,7 @@ export function AppBar({
   useEffect(() => {
     const target = scrollRef?.current ?? window;
     const read = () => (scrollRef?.current ? scrollRef.current.scrollTop : window.scrollY);
-    const onScroll = () => setCondensed(read() > 12);
+    const onScroll = () => setCondensed((condensed) => read() > (condensed ? EXPAND_AT : CONDENSE_AT));
     onScroll();
     target.addEventListener("scroll", onScroll, { passive: true });
     return () => target.removeEventListener("scroll", onScroll);

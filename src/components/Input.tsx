@@ -61,13 +61,17 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 
   const fit = useCallback(() => {
     const el = inner.current;
-    if (!el || !autoGrow) return;
+    const box = el?.parentElement;
+    if (!el || !box || !autoGrow) return;
     const line = parseFloat(getComputedStyle(el).lineHeight) || 24;
     const pad = el.offsetHeight - el.clientHeight + (parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom));
+    const held = box.style.height;
+    box.style.height = `${box.offsetHeight}px`;
     el.style.height = "0px";
     const fitted = textareaHeight({ content: el.scrollHeight, line, pad, rows, maxRows });
     el.style.height = `${fitted.height}px`;
     el.style.overflowY = fitted.scrolls ? "auto" : "hidden";
+    box.style.height = held;
   }, [autoGrow, rows, maxRows]);
 
   /* Fit on mount and whenever the value is set from outside. */
